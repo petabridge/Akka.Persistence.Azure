@@ -1,3 +1,13 @@
+#### 1.6.0-beta10 December 17 2026 ####
+
+* Built against [Akka.NET and Akka.Hosting 1.6.0-beta10](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-beta10) - [#583](https://github.com/petabridge/Akka.Persistence.Azure/pull/583)
+
+Akka.NET 1.6.0-beta10 changes the default `Ask` timeout from infinite to 5 seconds and moves Serialization V2 to MessagePack 4.1.1. See [Akka.NET v1.6 breaking changes](https://github.com/akkadotnet/akka.net/blob/dev/BREAKING_CHANGES_V1.6.md).
+
+NuGet sorts 1.6.0-beta10 below 1.6.0-beta2 through 1.6.0-beta9. Reference this version explicitly: an update to "latest" does not offer it.
+
+No public API or storage format changes.
+
 #### 1.6.0-beta8 November 23 2026 ####
 
 * Built against [Akka.NET and Akka.Hosting 1.6.0-beta8](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-beta8) - [#569](https://github.com/petabridge/Akka.Persistence.Azure/pull/569)
