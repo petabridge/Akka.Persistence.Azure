@@ -99,7 +99,7 @@ namespace Akka.Persistence.Azure.Tests.Performance
             }
 
             // force the system to initialize
-            Task.WaitAll(_persistentActors.Select(a => a.Ask<PersistentBenchmarkMsgs.Done>(PersistentBenchmarkMsgs.Init.Instance)).Cast<Task>().ToArray());
+            Task.WaitAll(_persistentActors.Select(a => a.Ask<PersistentBenchmarkMsgs.Done>(PersistentBenchmarkMsgs.Init.Instance, MaxTimeout)).Cast<Task>().ToArray());
         }
 
         [PerfBenchmark(NumberOfIterations = 5, RunMode = RunMode.Iterations,
