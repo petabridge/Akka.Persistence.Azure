@@ -1,3 +1,10 @@
+#### 1.6.0-rc.1 December 27 2026 ####
+
+* Built against [Akka.NET and Akka.Hosting 1.6.0-rc.1](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-rc.1).
+* Akka.NET now requires a serializer binding by default when writing events and snapshots. Register a serializer for each persisted type, or use `WithStrictSerialization(false)` in Akka.Hosting or `akka.actor.serialization-settings.allow-unregistered-types = true` in HOCON to keep the JSON fallback. Existing data remains readable.
+
+See the [Akka.NET 1.6 upgrade guide](https://github.com/akkadotnet/akka.net/blob/1.6.0-rc.1/GETTING_STARTED_V1.6.md) for the move to .NET 10 and the cumulative 1.6 changes.
+
 #### 1.6.0-beta10 December 17 2026 ####
 
 * Built against [Akka.NET and Akka.Hosting 1.6.0-beta10](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-beta10) - [#583](https://github.com/petabridge/Akka.Persistence.Azure/pull/583)

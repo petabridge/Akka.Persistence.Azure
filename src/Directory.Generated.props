@@ -1,12 +1,9 @@
 <Project>
   <PropertyGroup>
-    <VersionPrefix>1.6.0-beta10</VersionPrefix>
-    <PackageReleaseNotes>* Built against [Akka.NET and Akka.Hosting 1.6.0-beta10](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-beta10) - [#583](https://github.com/petabridge/Akka.Persistence.Azure/pull/583)
+    <VersionPrefix>1.6.0-rc.1</VersionPrefix>
+    <PackageReleaseNotes>* Built against [Akka.NET and Akka.Hosting 1.6.0-rc.1](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-rc.1).
+* Akka.NET now requires a serializer binding by default when writing events and snapshots. Register a serializer for each persisted type, or use `WithStrictSerialization(false)` in Akka.Hosting or `akka.actor.serialization-settings.allow-unregistered-types = true` in HOCON to keep the JSON fallback. Existing data remains readable.
 
-Akka.NET 1.6.0-beta10 changes the default `Ask` timeout from infinite to 5 seconds and moves Serialization V2 to MessagePack 4.1.1. See [Akka.NET v1.6 breaking changes](https://github.com/akkadotnet/akka.net/blob/dev/BREAKING_CHANGES_V1.6.md).
-
-NuGet sorts 1.6.0-beta10 below 1.6.0-beta2 through 1.6.0-beta9. Reference this version explicitly: an update to "latest" does not offer it.
-
-No public API or storage format changes.</PackageReleaseNotes>
+See the [Akka.NET 1.6 upgrade guide](https://github.com/akkadotnet/akka.net/blob/1.6.0-rc.1/GETTING_STARTED_V1.6.md) for the move to .NET 10 and the cumulative 1.6 changes.</PackageReleaseNotes>
   </PropertyGroup>
 </Project>
