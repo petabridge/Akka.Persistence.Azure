@@ -40,6 +40,15 @@ using var host = new HostBuilder()
                 AutoInitialize = true
             };
             builder
+                .AddHocon(
+                    $$"""
+                    akka.actor.serialization-bindings {
+                        "{{typeof(ShardEnvelope).AssemblyQualifiedName}}" = json
+                        "{{typeof(PurchaseItem).AssemblyQualifiedName}}" = json
+                        "{{typeof(List<string>).AssemblyQualifiedName}}" = json
+                    }
+                    """,
+                    HoconAddMode.Prepend)
                 .WithClustering()
                 .WithAzureTableJournal(persistenceJournal)
                 .WithAzureTableJournal(shardJournal)
