@@ -109,6 +109,9 @@ public class EventAdapterRuntimeInvocationSpecs : Akka.Hosting.TestKit.TestKit
     protected override void ConfigureAkka(AkkaConfigurationBuilder builder, IServiceProvider provider)
     {
         builder
+            .AddHocon(
+                $$"""akka.actor.serialization-bindings { "{{typeof(TestEvent).AssemblyQualifiedName}}" = json }""",
+                HoconAddMode.Prepend)
             .WithAzurePersistence(
                 connectionString: _connectionString,
                 journalBuilder: journal =>
