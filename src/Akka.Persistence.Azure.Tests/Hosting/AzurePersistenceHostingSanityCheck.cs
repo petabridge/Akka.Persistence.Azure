@@ -10,6 +10,7 @@ using Akka.Persistence.Azure.Journal;
 using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Azure.Snapshot;
 using Akka.Persistence.Azure.Tests.Helper;
+using Akka.Persistence.Hosting;
 using Akka.Persistence.Query;
 using Akka.Serialization;
 using Akka.Streams;
@@ -43,7 +44,8 @@ namespace Akka.Persistence.Azure.Tests.Hosting
             ConnectionString,
             TokenCredential,
             ServiceClient,
-            Setup
+            Setup,
+            GenericHosting
         }
 
         private async Task<IHost> StartHost(Action<AkkaConfigurationBuilder> testSetup, StartMethod startMethod)
@@ -96,6 +98,12 @@ namespace Akka.Persistence.Azure.Tests.Hosting
                                         ConnectionString = conn,
                                         ContainerName = _setupContainerName
                                     });
+                                break;
+                            case StartMethod.GenericHosting:
+                                // no plugin extension method, and a default journal with an identifier of its own
+                                builder.WithJournalAndSnapshot(
+                                    new AzureTableStorageJournalOptions(true, "custom") { ConnectionString = conn, AutoInitialize = true },
+                                    new AzureBlobSnapshotOptions { ConnectionString = conn, AutoInitialize = true });
                                 break;
                             default:
                                 throw new ArgumentOutOfRangeException(nameof(startMethod));
@@ -153,6 +161,7 @@ namespace Akka.Persistence.Azure.Tests.Hosting
         // [InlineData(StartMethod.TokenCredential)] // Doesn't work with Azurite
         [InlineData(StartMethod.ServiceClient)]
         [InlineData(StartMethod.Setup)]
+        [InlineData(StartMethod.GenericHosting)]
         public async Task ShouldLaunchAzurePersistence(StartMethod startMethod)
         {
            // arrange
@@ -210,7 +219,8 @@ namespace Akka.Persistence.Azure.Tests.Hosting
 
             // validate configs
             var config = actorSystem.Settings.Config;
-            Assert.Equal("akka.persistence.journal.azure-table", config.GetString("akka.persistence.journal.plugin"));
+            var journalId = startMethod == StartMethod.GenericHosting ? "custom" : "azure-table";
+            Assert.Equal($"akka.persistence.journal.{journalId}", config.GetString("akka.persistence.journal.plugin"));
             Assert.Equal("akka.persistence.snapshot-store.azure-blob-store", config.GetString("akka.persistence.snapshot-store.plugin"));
         }
     }

@@ -21,9 +21,6 @@ namespace Akka.Persistence.Azure.Hosting
     {
         private static readonly Config Default = AzurePersistence.DefaultConfig
             .GetConfig(AzureTableStorageJournalSettings.JournalConfigPath);
-
-        private static readonly Config DefaultQuery = AzurePersistence.DefaultConfig
-            .GetConfig(AzureTableStorageReadJournal.Identifier);
         
         public AzureTableStorageJournalOptions() : this(true)
         {
@@ -75,19 +72,6 @@ namespace Akka.Persistence.Azure.Hosting
             ? AzureTableStorageReadJournal.Identifier
             : $"akka.persistence.query.journal.{Identifier}";
 
-        // core finds these defaults by reflection, which it does not do with Akka.DynamicTypeLoading off
-        internal Config DefaultQueryConfig
-        {
-            get
-            {
-                var config = DefaultQuery.MoveTo(ReadJournalPluginId);
-                return ReadJournalPluginId == AzureTableStorageReadJournal.Identifier
-                    ? config
-                    : ConfigurationFactory.ParseString($"{ReadJournalPluginId}.write-plugin = \"{PluginId}\"")
-                        .WithFallback(config);
-            }
-        }
-
         /// <summary>
         ///     A <see cref="Uri"/> referencing the Azure Storage Table service.
         ///     This is likely to be similar to "https://{account_name}.table.core.windows.net".
@@ -131,7 +115,13 @@ namespace Akka.Persistence.Azure.Hosting
             if(Development is { })
                 sb.AppendLine($"development = {Development.ToHocon()}");
             
-            return base.Build(sb);
+            base.Build(sb);
+
+            // without this, the read journal of a second journal reads the default one
+            if (ReadJournalPluginId != AzureTableStorageReadJournal.Identifier)
+                sb.AppendLine($"{ReadJournalPluginId}.write-plugin = {PluginId.ToHocon()}");
+
+            return sb;
         }
 
         internal void Apply(AkkaConfigurationBuilder builder)

@@ -49,7 +49,7 @@ jobs:
         continueOnError: true # Allow continuation even if tests fail
 
       # The Hosting tests again, without dynamic type loading. Builds, because the switch goes into runtimeconfig.json.
-      - script: dotnet test src/Akka.Persistence.Azure.Tests -c Release -p:DisableDynamicTypeLoading=true --filter FullyQualifiedName~Akka.Persistence.Azure.Tests.Hosting --logger:trx --results-directory TestResults
+      - script: dotnet test src/Akka.Persistence.Azure.Tests -c Release -p:DisableDynamicTypeLoading=true --filter FullyQualifiedName~Akka.Persistence.Azure.Tests.Hosting --logger:trx --results-directory TestResults -- RunConfiguration.TreatNoTestsAsError=true
         displayName: 'Run Hosting tests with dynamic type loading off'
         continueOnError: true
 

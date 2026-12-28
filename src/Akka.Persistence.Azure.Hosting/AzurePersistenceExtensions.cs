@@ -349,9 +349,7 @@ namespace Akka.Persistence.Azure.Hosting
             // Apply factory methods/credentials to Setup before using unified API
             options.Apply(builder);
 
-            return builder
-                .WithJournal(options, journalBuilder)
-                .AddHocon(options.DefaultQueryConfig, HoconAddMode.Append);
+            return builder.WithJournal(options, journalBuilder);
         }
         
         /// <summary>
