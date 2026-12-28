@@ -10,13 +10,14 @@ using System.Text;
 using Akka.Configuration;
 using Akka.Hosting;
 using Akka.Persistence.Azure.Journal;
+using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Hosting;
 using Azure.Core;
 using Azure.Data.Tables;
 
 namespace Akka.Persistence.Azure.Hosting
 {
-    public sealed class AzureTableStorageJournalOptions : JournalOptions
+    public sealed class AzureTableStorageJournalOptions : JournalOptions<AzureTableStorageJournal, AzureTableStorageReadJournalProvider>
     {
         private static readonly Config Default = AzurePersistence.DefaultConfig
             .GetConfig(AzureTableStorageJournalSettings.JournalConfigPath);
@@ -66,6 +67,11 @@ namespace Akka.Persistence.Azure.Hosting
 
         protected override Config InternalDefaultConfig => Default;
 
+        // the default journal is read through the standard path, whatever its identifier is
+        protected override string ReadJournalPluginId => IsDefaultPlugin
+            ? AzureTableStorageReadJournal.Identifier
+            : $"akka.persistence.query.journal.{Identifier}";
+
         /// <summary>
         ///     A <see cref="Uri"/> referencing the Azure Storage Table service.
         ///     This is likely to be similar to "https://{account_name}.table.core.windows.net".
@@ -109,7 +115,13 @@ namespace Akka.Persistence.Azure.Hosting
             if(Development is { })
                 sb.AppendLine($"development = {Development.ToHocon()}");
             
-            return base.Build(sb);
+            base.Build(sb);
+
+            // without this, the read journal of a second journal reads the default one
+            if (ReadJournalPluginId != AzureTableStorageReadJournal.Identifier)
+                sb.AppendLine($"{ReadJournalPluginId}.write-plugin = {PluginId.ToHocon()}");
+
+            return sb;
         }
 
         internal void Apply(AkkaConfigurationBuilder builder)

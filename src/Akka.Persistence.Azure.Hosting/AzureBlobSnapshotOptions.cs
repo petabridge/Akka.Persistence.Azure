@@ -21,7 +21,7 @@ namespace Akka.Persistence.Azure.Hosting
     ///     Setup class for <see cref="AzureBlobSnapshotStore"/>.
     ///     Any populated properties will override its respective HOCON setting.
     /// </summary>
-    public sealed class AzureBlobSnapshotOptions : SnapshotOptions
+    public sealed class AzureBlobSnapshotOptions : SnapshotOptions<AzureBlobSnapshotStore>
     {
         private static readonly Config Default = AzurePersistence.DefaultConfig
             .GetConfig(AzureBlobSnapshotStoreSettings.SnapshotStoreConfigPath);

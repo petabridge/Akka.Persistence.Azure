@@ -4,8 +4,12 @@ using Akka.Actor;
 using Akka.Hosting;
 using Akka.Persistence.Azure.Hosting;
 using Akka.Persistence.Azure.Journal;
+using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Azure.Snapshot;
 using Akka.Persistence.Azure.Tests.Helper;
+using Akka.Persistence.Query;
+using Akka.Streams;
+using Akka.Streams.Dsl;
 using Azure.Data.Tables;
 using Azure.Storage.Blobs;
 using Xunit;
@@ -124,6 +128,30 @@ public class MultiOptionsSanityCheck: Akka.Hosting.TestKit.TestKit
             snapshot2.Tell(new Identify(null), TestActor);
             await ExpectMsgAsync<ActorIdentity>(null, null, TestContext.Current.CancellationToken);
             Assert.True(_snapshotFactory2Called);
+
+            // the second journal's read journal reads the second journal, not the default one
+            var persistenceId = $"multi-{Guid.NewGuid():N}";
+            var writer = Sys.ActorOf(Props.Create(() => new SecondJournalActor(persistenceId, _journalOptions2.PluginId)));
+            writer.Tell(42, TestActor);
+            await ExpectMsgAsync("ACK", cancellationToken: TestContext.Current.CancellationToken);
+
+            var events = await Sys
+                .ReadJournalFor<AzureTableStorageReadJournal>($"akka.persistence.query.journal.{_journalOptions2.Identifier}")
+                .CurrentEventsByPersistenceId(persistenceId, 0, long.MaxValue)
+                .RunWith(Sink.Seq<EventEnvelope>(), Sys.Materializer());
+            Assert.Equal(42, Assert.Single(events).Event);
+    }
+
+    private sealed class SecondJournalActor : ReceivePersistentActor
+    {
+        public SecondJournalActor(string persistenceId, string journalPluginId)
+        {
+            PersistenceId = persistenceId;
+            JournalPluginId = journalPluginId;
+            Command<int>(i => Persist(i, _ => Sender.Tell("ACK")));
+        }
+
+        public override string PersistenceId { get; }
     }
     
     private BlobServiceClient SnapshotClientFactory1()

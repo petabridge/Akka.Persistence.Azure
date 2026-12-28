@@ -1,11 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Akka.Actor;
 using Akka.Event;
 using Akka.Hosting;
 using Akka.Persistence.Azure.Hosting;
+using Akka.Persistence.Azure.Journal;
+using Akka.Persistence.Azure.Query;
+using Akka.Persistence.Azure.Snapshot;
 using Akka.Persistence.Azure.Tests.Helper;
+using Akka.Persistence.Hosting;
+using Akka.Persistence.Query;
+using Akka.Serialization;
+using Akka.Streams;
+using Akka.Streams.Dsl;
 using Akka.TestKit.Xunit.Internals;
 using Azure.Data.Tables;
 using Azure.Identity;
@@ -21,6 +30,8 @@ namespace Akka.Persistence.Azure.Tests.Hosting
     {
         private readonly AzuriteFixture _fixture;
         private readonly ITestOutputHelper _output;
+        private readonly string _setupTableName = $"setup{Guid.NewGuid():N}";
+        private readonly string _setupContainerName = $"setup{Guid.NewGuid():N}";
 
         public AzurePersistenceHostingSanityCheck(AzuriteFixture fixture, ITestOutputHelper output)
         {
@@ -32,7 +43,9 @@ namespace Akka.Persistence.Azure.Tests.Hosting
         {
             ConnectionString,
             TokenCredential,
-            ServiceClient
+            ServiceClient,
+            Setup,
+            GenericHosting
         }
 
         private async Task<IHost> StartHost(Action<AkkaConfigurationBuilder> testSetup, StartMethod startMethod)
@@ -46,6 +59,8 @@ namespace Akka.Persistence.Azure.Tests.Hosting
                     var blobClient = new BlobServiceClient(conn);
                     collection.AddAkka("MyActorSys", builder =>
                     {
+                        builder.WithCustomSerializer("test-json", new[] { typeof(List<int>) },
+                            system => new NewtonSoftJsonSerializer(system));
                         switch (startMethod)
                         {
                             case StartMethod.ConnectionString:
@@ -70,6 +85,25 @@ namespace Akka.Persistence.Azure.Tests.Hosting
                                     tableServiceClientFactory: () => tableClient,
                                     blobServiceClientFactory: () => blobClient
                                 );
+                                break;
+                            case StartMethod.Setup:
+                                builder
+                                    .WithAzureTableJournal(new AzureTableStorageJournalSetup
+                                    {
+                                        ConnectionString = conn,
+                                        TableName = _setupTableName
+                                    })
+                                    .WithAzureBlobsSnapshotStore(new AzureBlobSnapshotSetup
+                                    {
+                                        ConnectionString = conn,
+                                        ContainerName = _setupContainerName
+                                    });
+                                break;
+                            case StartMethod.GenericHosting:
+                                // no plugin extension method, and a default journal with an identifier of its own
+                                builder.WithJournalAndSnapshot(
+                                    new AzureTableStorageJournalOptions(true, "custom") { ConnectionString = conn, AutoInitialize = true },
+                                    new AzureBlobSnapshotOptions { ConnectionString = conn, AutoInitialize = true });
                                 break;
                             default:
                                 throw new ArgumentOutOfRangeException(nameof(startMethod));
@@ -126,6 +160,8 @@ namespace Akka.Persistence.Azure.Tests.Hosting
         [InlineData(StartMethod.ConnectionString)]
         // [InlineData(StartMethod.TokenCredential)] // Doesn't work with Azurite
         [InlineData(StartMethod.ServiceClient)]
+        [InlineData(StartMethod.Setup)]
+        [InlineData(StartMethod.GenericHosting)]
         public async Task ShouldLaunchAzurePersistence(StartMethod startMethod)
         {
            // arrange
@@ -164,9 +200,27 @@ namespace Akka.Persistence.Azure.Tests.Hosting
             var snapshot2 = await myPersistentActor2.Ask<int[]>("getall", TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
             Assert.Equal(new[] {1, 2}, snapshot2);
             
+            // the read journal starts and sees the events
+            var events = await actorSystem
+                .ReadJournalFor<AzureTableStorageReadJournal>(AzureTableStorageReadJournal.Identifier)
+                .CurrentEventsByPersistenceId(persistenceId, 0, long.MaxValue)
+                .RunWith(Sink.Seq<EventEnvelope>(), actorSystem.Materializer());
+            Assert.Equal(new object[] { 1, 2 }, events.Select(e => e.Event));
+
+            // the Setup values win over the options defaults
+            if (startMethod == StartMethod.Setup)
+            {
+                var ct = TestContext.Current.CancellationToken;
+                var tables = new TableServiceClient(_fixture.ConnectionString)
+                    .QueryAsync(t => t.Name == _setupTableName, cancellationToken: ct);
+                Assert.True(await tables.GetAsyncEnumerator(ct).MoveNextAsync());
+                Assert.True(await new BlobContainerClient(_fixture.ConnectionString, _setupContainerName).ExistsAsync(ct));
+            }
+
             // validate configs
             var config = actorSystem.Settings.Config;
-            Assert.Equal("akka.persistence.journal.azure-table", config.GetString("akka.persistence.journal.plugin"));
+            var journalId = startMethod == StartMethod.GenericHosting ? "custom" : "azure-table";
+            Assert.Equal($"akka.persistence.journal.{journalId}", config.GetString("akka.persistence.journal.plugin"));
             Assert.Equal("akka.persistence.snapshot-store.azure-blob-store", config.GetString("akka.persistence.snapshot-store.plugin"));
         }
     }

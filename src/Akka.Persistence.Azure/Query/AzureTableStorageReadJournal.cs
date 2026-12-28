@@ -39,6 +39,8 @@ namespace Akka.Persistence.Azure.Query
 
         public AzureTableStorageReadJournal(ExtendedActorSystem system, Config config)
         {
+            // core adds these defaults by reflection, and only on the standard path with dynamic type loading on
+            config = config.WithFallback(AzurePersistence.DefaultConfig.GetConfig(Identifier));
             _maxBufferSize = config.GetInt("max-buffer-size");
             _refreshInterval = config.GetTimeSpan("refresh-interval");
             _writeJournalPluginId = config.GetString("write-plugin");

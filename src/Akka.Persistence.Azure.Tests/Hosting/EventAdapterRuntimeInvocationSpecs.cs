@@ -9,6 +9,7 @@ using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Azure.Tests.Helper;
 using Akka.Persistence.Journal;
 using Akka.Persistence.Query;
+using Akka.Serialization;
 using Akka.Streams;
 using Akka.Streams.Dsl;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -109,9 +110,7 @@ public class EventAdapterRuntimeInvocationSpecs : Akka.Hosting.TestKit.TestKit
     protected override void ConfigureAkka(AkkaConfigurationBuilder builder, IServiceProvider provider)
     {
         builder
-            .AddHocon(
-                $$"""akka.actor.serialization-bindings { "{{typeof(TestEvent).AssemblyQualifiedName}}" = json }""",
-                HoconAddMode.Prepend)
+            .WithCustomSerializer("test-json", new[] { typeof(TestEvent) }, system => new NewtonSoftJsonSerializer(system))
             .WithAzurePersistence(
                 connectionString: _connectionString,
                 journalBuilder: journal =>
