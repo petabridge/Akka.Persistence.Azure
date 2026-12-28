@@ -10,16 +10,20 @@ using System.Text;
 using Akka.Configuration;
 using Akka.Hosting;
 using Akka.Persistence.Azure.Journal;
+using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Hosting;
 using Azure.Core;
 using Azure.Data.Tables;
 
 namespace Akka.Persistence.Azure.Hosting
 {
-    public sealed class AzureTableStorageJournalOptions : JournalOptions
+    public sealed class AzureTableStorageJournalOptions : JournalOptions<AzureTableStorageJournal, AzureTableStorageReadJournalProvider>
     {
         private static readonly Config Default = AzurePersistence.DefaultConfig
             .GetConfig(AzureTableStorageJournalSettings.JournalConfigPath);
+
+        private static readonly Config DefaultQuery = AzurePersistence.DefaultConfig
+            .GetConfig(AzureTableStorageReadJournal.Identifier);
         
         public AzureTableStorageJournalOptions() : this(true)
         {
@@ -65,6 +69,24 @@ namespace Akka.Persistence.Azure.Hosting
         public override string Identifier { get; set; }
 
         protected override Config InternalDefaultConfig => Default;
+
+        // the default journal is read through the standard path, whatever its identifier is
+        protected override string ReadJournalPluginId => IsDefaultPlugin
+            ? AzureTableStorageReadJournal.Identifier
+            : $"akka.persistence.query.journal.{Identifier}";
+
+        // core finds these defaults by reflection, which it does not do with Akka.DynamicTypeLoading off
+        internal Config DefaultQueryConfig
+        {
+            get
+            {
+                var config = DefaultQuery.MoveTo(ReadJournalPluginId);
+                return ReadJournalPluginId == AzureTableStorageReadJournal.Identifier
+                    ? config
+                    : ConfigurationFactory.ParseString($"{ReadJournalPluginId}.write-plugin = \"{PluginId}\"")
+                        .WithFallback(config);
+            }
+        }
 
         /// <summary>
         ///     A <see cref="Uri"/> referencing the Azure Storage Table service.

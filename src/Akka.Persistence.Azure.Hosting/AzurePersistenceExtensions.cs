@@ -5,9 +5,12 @@
 // -----------------------------------------------------------------------
 
 using System;
+using System.Text;
 using Akka.Actor;
+using Akka.Configuration;
 using Akka.Hosting;
 using Akka.Persistence.Azure.Journal;
+using Akka.Persistence.Azure.Query;
 using Akka.Persistence.Azure.Snapshot;
 using Akka.Persistence.Hosting;
 using Azure.Core;
@@ -295,7 +298,7 @@ namespace Akka.Persistence.Azure.Hosting
                 return builder.WithJournal(journalOptions, journalBuilder);
             }
 
-            return builder;
+            return builder.WithJournal(new SetupJournalOptions());
         }
         
         /// <summary>
@@ -346,7 +349,9 @@ namespace Akka.Persistence.Azure.Hosting
             // Apply factory methods/credentials to Setup before using unified API
             options.Apply(builder);
 
-            return builder.WithJournal(options, journalBuilder);
+            return builder
+                .WithJournal(options, journalBuilder)
+                .AddHocon(options.DefaultQueryConfig, HoconAddMode.Append);
         }
         
         /// <summary>
@@ -583,7 +588,7 @@ namespace Akka.Persistence.Azure.Hosting
             // PUSH DEFAULT CONFIG TO END
             builder.AddHocon(AzurePersistence.DefaultConfig, HoconAddMode.Append);
 
-            return builder;
+            return builder.WithSnapshot(new SetupSnapshotOptions());
         }
 
         /// <summary>
@@ -841,6 +846,35 @@ namespace Akka.Persistence.Azure.Hosting
             }
 
             return builder;
+        }
+
+        // The Setup overloads keep their settings in the Setup. These only name the plugin types, which
+        // Akka.DynamicTypeLoading off needs, and add no HOCON of their own.
+        private sealed class SetupJournalOptions
+            : JournalOptions<AzureTableStorageJournal, AzureTableStorageReadJournalProvider>
+        {
+            public SetupJournalOptions() : base(false)
+            {
+            }
+
+            public override string Identifier { get; set; } = DefaultJournalIdentifier;
+
+            protected override Config InternalDefaultConfig => Config.Empty;
+
+            protected override StringBuilder Build(StringBuilder sb) => sb;
+        }
+
+        private sealed class SetupSnapshotOptions : SnapshotOptions<AzureBlobSnapshotStore>
+        {
+            public SetupSnapshotOptions() : base(false)
+            {
+            }
+
+            public override string Identifier { get; set; } = DefaultSnapshotIdentifier;
+
+            protected override Config InternalDefaultConfig => Config.Empty;
+
+            protected override StringBuilder Build(StringBuilder sb) => sb;
         }
     }
 }

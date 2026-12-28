@@ -2,9 +2,11 @@
 [assembly: System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v10.0", FrameworkDisplayName=".NET 10.0")]
 namespace Akka.Persistence.Azure.Hosting
 {
-    [System.Runtime.CompilerServices.NullableAttribute(0)]
+    [System.Runtime.CompilerServices.NullableAttribute(new byte[] {
+            0,
+            1})]
     [System.Runtime.CompilerServices.NullableContextAttribute(2)]
-    public sealed class AzureBlobSnapshotOptions : Akka.Persistence.Hosting.SnapshotOptions
+    public sealed class AzureBlobSnapshotOptions : Akka.Persistence.Hosting.SnapshotOptions<Akka.Persistence.Azure.Snapshot.AzureBlobSnapshotStore>
     {
         public AzureBlobSnapshotOptions() { }
         [System.Runtime.CompilerServices.NullableContextAttribute(1)]
@@ -125,9 +127,12 @@ namespace Akka.Persistence.Azure.Hosting
                 1})] System.Func<Azure.Data.Tables.TableServiceClient> tableServiceClientFactory, [System.Runtime.CompilerServices.NullableAttribute(1)] string tableName, [System.Runtime.CompilerServices.NullableAttribute(1)] string journalId) { }
         public System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(Akka.Hosting.AkkaHealthCheckContext context, System.Threading.CancellationToken cancellationToken = null) { }
     }
-    [System.Runtime.CompilerServices.NullableAttribute(0)]
+    [System.Runtime.CompilerServices.NullableAttribute(new byte[] {
+            0,
+            1,
+            1})]
     [System.Runtime.CompilerServices.NullableContextAttribute(2)]
-    public sealed class AzureTableStorageJournalOptions : Akka.Persistence.Hosting.JournalOptions
+    public sealed class AzureTableStorageJournalOptions : Akka.Persistence.Hosting.JournalOptions<Akka.Persistence.Azure.Journal.AzureTableStorageJournal, Akka.Persistence.Azure.Query.AzureTableStorageReadJournalProvider>
     {
         public AzureTableStorageJournalOptions() { }
         [System.Runtime.CompilerServices.NullableContextAttribute(1)]
@@ -143,6 +148,9 @@ namespace Akka.Persistence.Azure.Hosting
         [System.Runtime.CompilerServices.NullableAttribute(1)]
         [get: System.Runtime.CompilerServices.NullableContextAttribute(1)]
         protected override Akka.Configuration.Config InternalDefaultConfig { get; }
+        [System.Runtime.CompilerServices.NullableAttribute(1)]
+        [get: System.Runtime.CompilerServices.NullableContextAttribute(1)]
+        protected override string ReadJournalPluginId { get; }
         public System.Nullable<System.TimeSpan> RequestTimeout { get; set; }
         public System.Uri ServiceUri { get; set; }
         public Azure.Data.Tables.TableClientOptions TableClientOptions { get; set; }
