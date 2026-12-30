@@ -1,3 +1,16 @@
+#### 1.6.0-rc.2 December 29 2026 ####
+
+* Built against [Akka.NET and Akka.Hosting 1.6.0-rc.2](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-rc.2). The stored event and snapshot formats don't change.
+* [Make the Hosting options work with dynamic type loading off](https://github.com/petabridge/Akka.Persistence.Azure/pull/589) - The journal, snapshot store and read journal now work with the `Akka.DynamicTypeLoading` switch off, including through the `AzureTableStorageJournalSetup` and `AzureBlobSnapshotSetup` overloads. The journal still doesn't work under Native AOT. With the switch off, query a default journal that has a custom identifier through `akka.persistence.query.journal.azure-table`.
+* When you register a second journal through Akka.Hosting, the read journal at `akka.persistence.query.journal.{identifier}` now reads that journal instead of the default one - [#589](https://github.com/petabridge/Akka.Persistence.Azure/pull/589)
+
+**Changes in Akka.NET 1.6.0-rc.2 that affect this plugin:**
+
+* `WithHealthCheck()` on the journal and snapshot store now reports the `unHealthyStatus` you pass, `Degraded` by default, when the plugin is unhealthy. It used to always report `Unhealthy`. Pass `HealthStatus.Unhealthy` to keep the old status. `WithConnectivityCheck()` doesn't change. See [akka.net#9355](https://github.com/akkadotnet/akka.net/pull/9355).
+* If two `WithCustomSerializer` calls bind the same event or snapshot type, the last one now wins, and a `SerializationSetup` added with `AddSetup` is no longer dropped. Either can change the serializer used for new data. Check for types bound twice before you upgrade, and keep both serializers registered so existing data stays readable. See [akka.net#9379](https://github.com/akkadotnet/akka.net/pull/9379).
+
+If you're upgrading from 1.5, read the [1.6.0-rc.1 release notes](https://github.com/petabridge/Akka.Persistence.Azure/releases/tag/1.6.0-rc.1) and the [Akka.NET 1.6 upgrade guide](https://github.com/akkadotnet/akka.net/blob/1.6.0-rc.2/GETTING_STARTED_V1.6.md) too.
+
 #### 1.6.0-rc.1 December 27 2026 ####
 
 * Built against [Akka.NET and Akka.Hosting 1.6.0-rc.1](https://github.com/akkadotnet/akka.net/releases/tag/1.6.0-rc.1).
